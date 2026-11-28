@@ -1,0 +1,46 @@
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start"><ion-menu-button></ion-menu-button></ion-buttons>
+    <ion-title>Historial · Corolla</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content pullingIcon="chevron-down-circle" pullingText="Desliza para recargar"
+      refreshingSpinner="crescent" refreshingText="Cargando datos..."></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-card>
+    <ion-card-content><strong>Gasto total 2026: RD$ {{ total.toLocaleString() }}</strong></ion-card-content>
+  </ion-card>
+
+  <ion-list>
+    @for (m of items; track m.id) {
+      <ion-item-sliding #sl>
+        <ion-item-options side="start">
+          <ion-item-option color="primary" (click)="editar(sl)">
+            <ion-icon slot="icon-only" name="create"></ion-icon>
+          </ion-item-option>
+        </ion-item-options>
+        <ion-item>
+          <ion-label>
+            <h2>{{ m.titulo }}</h2>
+            <p>{{ m.fecha }} · {{ m.km.toLocaleString() }} km</p>
+            <p><strong>RD$ {{ m.costo.toLocaleString() }}</strong></p>
+          </ion-label>
+        </ion-item>
+        <ion-item-options side="end">
+          <ion-item-option color="danger" expandable="true" (click)="eliminar(m.id, sl)">
+            <ion-icon slot="icon-only" name="trash"></ion-icon>
+          </ion-item-option>
+        </ion-item-options>
+      </ion-item-sliding>
+    }
+  </ion-list>
+  <p style="text-align:center;font-size:12px;color:#6b7280">Desliza una fila para editar o eliminar</p>
+
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button color="dark" (click)="agregar()"><ion-icon name="add"></ion-icon></ion-fab-button>
+  </ion-fab>
+</ion-content>

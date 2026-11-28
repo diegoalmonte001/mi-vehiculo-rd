@@ -1,0 +1,47 @@
+<ion-header>
+  <ion-toolbar color="dark">
+    <ion-buttons slot="start"><ion-menu-button></ion-menu-button></ion-buttons>
+    <ion-title>Mis vehículos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- COMPONENTE 1: ion-refresher -->
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content pullingIcon="chevron-down-circle" pullingText="Desliza para recargar"
+      refreshingSpinner="crescent" refreshingText="Cargando datos..."></ion-refresher-content>
+  </ion-refresher>
+
+  <!-- COMPONENTE 2: ion-card (vehículo) -->
+  <ion-card>
+    <div class="zoom" #zonaZoom><img #imgZoom [src]="foto" alt="Toyota Corolla" /></div>
+    <ion-card-header #cabecera>
+      <ion-card-title>Toyota Corolla 2018</ion-card-title>
+      <ion-card-subtitle>Placa A123456 · 87,450 km</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>Pellizca la imagen para hacer zoom. Mantén presionado el título para ver opciones.</ion-card-content>
+  </ion-card>
+
+  <ion-card color="primary">
+    <ion-card-header>
+      <ion-card-subtitle>PRÓXIMO SERVICIO</ion-card-subtitle>
+      <ion-card-title>Cambio de aceite</ion-card-title>
+    </ion-card-header>
+    <ion-card-content>15 dic 2026 · 8,000 km <ion-badge color="light">En 27 días</ion-badge></ion-card-content>
+  </ion-card>
+
+  <!-- COMPONENTE 3: ion-list (indicadores) -->
+  <ion-list>
+    @for (i of indicadores; track i.nombre) {
+      <ion-item>
+        <ion-label>{{ i.nombre }}</ion-label>
+        <ion-label slot="end">{{ i.valor }}</ion-label>
+      </ion-item>
+    }
+  </ion-list>
+
+  <!-- COMPONENTE 4: ion-fab -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button color="dark" (click)="msg('Agregar vehículo')"><ion-icon name="add"></ion-icon></ion-fab-button>
+  </ion-fab>
+</ion-content>

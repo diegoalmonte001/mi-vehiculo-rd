@@ -1,0 +1,35 @@
+<ion-app>
+  <ion-menu contentId="main-content" side="start">
+    <ion-header>
+      <ion-toolbar color="dark">
+        <ion-title>Menú</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="cabecera">
+        <div class="logo"><ion-icon name="car"></ion-icon></div>
+        <div>
+          <h2>Mi Vehículo RD</h2>
+          <p>Juan Pérez · juan&#64;correo.com</p>
+        </div>
+      </div>
+      <ion-list>
+        @for (p of paginas; track p.url) {
+          <ion-menu-toggle [autoHide]="false">
+            <ion-item button [routerLink]="p.url" routerDirection="root" routerLinkActive="activo" lines="none">
+              <ion-icon slot="start" [name]="p.icono"></ion-icon>
+              <ion-label>{{ p.titulo }}</ion-label>
+            </ion-item>
+          </ion-menu-toggle>
+        }
+        <ion-menu-toggle [autoHide]="false">
+          <ion-item button lines="none" (click)="cerrarSesion()">
+            <ion-icon slot="start" name="log-out" color="danger"></ion-icon>
+            <ion-label color="danger">Cerrar sesión</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+      </ion-list>
+    </ion-content>
+  </ion-menu>
+  <ion-router-outlet id="main-content"></ion-router-outlet>
+</ion-app>
