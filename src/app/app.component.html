@@ -32,4 +32,15 @@
     </ion-content>
   </ion-menu>
   <ion-router-outlet id="main-content"></ion-router-outlet>
+
+  @let online = net.isOnline$ | async;
+  <div class="barra">
+    <div class="estado" [class.off]="!online">{{ online ? 'En linea' : 'Sin conexion' }}</div>
+    @if (!online) {
+      <div class="aviso">Estas sin conexion, tus datos se guardaran localmente</div>
+    }
+    @if (off.syncMessage()) {
+      <div class="sync">{{ off.syncMessage() }}</div>
+    }
+  </div>
 </ion-app>
