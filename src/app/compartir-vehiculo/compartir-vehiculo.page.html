@@ -1,0 +1,43 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Compartir vehículo</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p><strong>Estado:</strong> {{ estado }}</p>
+
+  <ion-button expand="block" (click)="activar()">1. Activar Bluetooth</ion-button>
+  <ion-button expand="block" color="secondary" (click)="recibir()" [disabled]="escuchando">2A. Recibir vehículo</ion-button>
+  <ion-button expand="block" color="tertiary" (click)="buscar()">2B. Buscar dispositivos emparejados</ion-button>
+
+  @if (dispositivos.length) {
+    <ion-list>
+      <ion-list-header>Dispositivos emparejados</ion-list-header>
+      @for (d of dispositivos; track d.address) {
+        <ion-item button (click)="conectar(d)">
+          <ion-label>{{ d.name || 'Sin nombre' }}<p>{{ d.address }}</p></ion-label>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  @if (conectadoA) {
+    <ion-button expand="block" color="success" (click)="enviar()">3. Enviar vehículo de prueba</ion-button>
+  }
+
+  @if (conectadoA || escuchando) {
+    <ion-button expand="block" color="medium" fill="outline" (click)="desconectar()">Desconectar</ion-button>
+  }
+
+  @if (recibidos.length) {
+    <ion-list>
+      <ion-list-header>Vehículos recibidos</ion-list-header>
+      @for (v of recibidos; track $index) {
+        <ion-item>
+          <ion-label>{{ v.marca }} {{ v.modelo }} ({{ v.anio }})<p>Placa: {{ v.placa }}</p></ion-label>
+        </ion-item>
+      }
+    </ion-list>
+  }
+</ion-content>

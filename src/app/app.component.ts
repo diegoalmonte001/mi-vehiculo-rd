@@ -6,7 +6,7 @@ import {
   IonContent, IonList, IonItem, IonIcon, IonLabel, ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { home, time, settings, logOut, car } from 'ionicons/icons';
+import { home, time, settings, logOut, car, bluetooth } from 'ionicons/icons';
 import { NetworkService } from './services/network.service';
 import { OfflineService } from './services/offline.service';
 
@@ -31,10 +31,11 @@ export class AppComponent {
   paginas = [
     { titulo: 'Inicio', url: '/inicio', icono: 'home' },
     { titulo: 'Historial', url: '/historial', icono: 'time' },
+    { titulo: 'Compartir vehículo', url: '/compartir-vehiculo', icono: 'bluetooth' },
     { titulo: 'Ajustes', url: '/ajustes', icono: 'settings' },
   ];
   constructor(private toast: ToastController, public net: NetworkService, public off: OfflineService) {
-    addIcons({ home, time, settings, logOut, car });
+    addIcons({ home, time, settings, logOut, car, bluetooth });
   }
   async cerrarSesion() {
     const t = await this.toast.create({ message: 'Sesión cerrada', duration: 1500 });

@@ -1,95 +1,176 @@
-import { Component, ElementRef, OnDestroy, AfterViewInit, ViewChild } from '@angular/core';
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   IonHeader, IonToolbar, IonTitle, IonButtons, IonMenuButton, IonContent, IonRefresher,
   IonRefresherContent, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
-  IonFab, IonFabButton, IonIcon, IonList, IonItem, IonLabel, IonBadge,
-  GestureController, ActionSheetController, ToastController,
+  IonFab, IonFabButton, IonIcon, IonButton,
+  AlertController, ActionSheetController, ToastController,
 } from '@ionic/angular';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { addIcons } from 'ionicons';
-import { add, create, trash, chevronDownCircle, share } from 'ionicons/icons';
+import { add, addCircle, bluetooth, trash, chevronDownCircle, carSportOutline, bulbOutline } from 'ionicons/icons';
+import { Vehiculo, VehiculoService } from '../../services/vehiculo.service';
 
 const CAR_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect width="400" height="200" fill="#f1f3f5"/>' +
   '<rect x="130" y="50" width="140" height="50" rx="14" fill="#6b7280"/><rect x="80" y="90" width="240" height="50" rx="14" fill="#6b7280"/>' +
   '<circle cx="140" cy="145" r="22" fill="#fff" stroke="#6b7280" stroke-width="8"/><circle cx="260" cy="145" r="22" fill="#fff" stroke="#6b7280" stroke-width="8"/></svg>');
 
+const CONSEJOS = [
+  'Cambia el aceite según el kilometraje que indica el fabricante.',
+  'Revisa la presión de las gomas una vez al mes.',
+  'Rota las gomas cada 10,000 km para que se desgasten parejo.',
+  'Revisa el nivel del refrigerante con el motor frío.',
+  'Cambia el filtro de aire si manejas en zonas con mucho polvo.',
+  'Revisa las pastillas de freno si escuchas chirridos.',
+  'Mantén tus documentos y el seguro al día.',
+];
+
 @Component({
   selector: 'app-inicio',
   templateUrl: './inicio.page.html',
   styles: [`
-    .zoom { overflow:hidden; touch-action:none; }
-    .zoom img { width:100%; display:block; transform-origin:center; }
+    .vehiculo { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    .vehiculo img { width:100%; height:190px; object-fit:cover; display:block; }
+    .hero { background:linear-gradient(135deg,#111827,#374151); color:#fff; padding:20px 16px 28px; }
+    .hero h2 { margin:0; font-size:24px; }
+    .hero p { margin:4px 0 14px; opacity:.8; }
+    .stats { display:flex; gap:12px; }
+    .stat { flex:1; background:rgba(255,255,255,.12); border-radius:12px; padding:10px; text-align:center; }
+    .stat strong { display:block; font-size:22px; }
+    .stat span { font-size:12px; opacity:.8; }
+    .acciones { display:flex; gap:12px; padding:14px 16px 0; }
+    .accion { flex:1; background:#f1f3f5; border-radius:14px; padding:14px 8px; text-align:center; color:#111827; }
+    .accion ion-icon { font-size:28px; display:block; margin:0 auto 4px; }
+    .accion span { font-size:13px; font-weight:600; }
+    .vacio { text-align:center; padding:36px 24px; color:#6b7280; }
+    .vacio ion-icon { font-size:72px; }
+    .consejo { display:flex; gap:10px; align-items:flex-start; margin:8px 16px 90px; padding:14px;
+      background:#fff8e1; border-radius:12px; color:#5f4b00; font-size:14px; }
+    .consejo ion-icon { font-size:26px; flex-shrink:0; }
   `],
   imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonMenuButton, IonContent, IonRefresher,
     IonRefresherContent, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent,
-    IonFab, IonFabButton, IonIcon, IonList, IonItem, IonLabel, IonBadge],
+    IonFab, IonFabButton, IonIcon, IonButton],
 })
-export class InicioPage implements AfterViewInit, OnDestroy {
-  @ViewChild('zonaZoom', { static: true }) zonaZoom!: ElementRef<HTMLElement>;
-  @ViewChild('imgZoom', { static: true }) imgZoom!: ElementRef<HTMLElement>;
-  @ViewChild('cabecera', { static: true, read: ElementRef }) cabecera!: ElementRef<HTMLElement>;
-
+export class InicioPage {
   foto = CAR_SVG;
-  escala = 1;
+  consejo = CONSEJOS[new Date().getDate() % CONSEJOS.length];
   private timer: any;
-  private gesto: any;
-  indicadores = [
-    { nombre: 'Aceite', valor: '35% · Pronto' }, { nombre: 'Neumáticos', valor: 'OK' },
-    { nombre: 'Batería', valor: 'OK' }, { nombre: 'Marbete', valor: 'Vence mar 2027' },
-  ];
 
-  constructor(private gestureCtrl: GestureController, private sheet: ActionSheetController, private toast: ToastController) {
-    addIcons({ add, create, trash, chevronDownCircle, share });
+  constructor(
+    public svc: VehiculoService,
+    private router: Router,
+    private sheet: ActionSheetController,
+    private alerta: AlertController,
+    private toast: ToastController,
+  ) {
+    addIcons({ add, addCircle, bluetooth, trash, chevronDownCircle, carSportOutline, bulbOutline });
   }
 
-  ngAfterViewInit() {
-    // GESTO 3: Pinch / zoom (dos dedos). Chrome: modo dispositivo + Shift y arrastrar. PC: Ctrl + rueda.
-    const box = this.zonaZoom.nativeElement;
-    let d0 = 0, base = 1;
-    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    box.addEventListener('touchstart', (e: TouchEvent) => { if (e.touches.length === 2) { d0 = dist(e.touches); base = this.escala; } }, { passive: true });
-    box.addEventListener('touchmove', (e: TouchEvent) => {
-      if (e.touches.length === 2 && d0) { e.preventDefault(); this.zoom(base * dist(e.touches) / d0); }
-    }, { passive: false });
-    box.addEventListener('touchend', () => { d0 = 0; });
-    box.addEventListener('dblclick', () => this.zoom(1));
-    box.addEventListener('wheel', (e: WheelEvent) => {
-      if (e.ctrlKey) { e.preventDefault(); this.zoom(this.escala * (e.deltaY < 0 ? 1.1 : 0.9)); }
-    }, { passive: false });
+  ionViewWillEnter() { this.svc.cargar(); }
 
-    // GESTO 4: Long-press (800 ms) sobre el encabezado de la tarjeta -> menú contextual
-    this.gesto = this.gestureCtrl.create({
-      el: this.cabecera.nativeElement, threshold: 0, gestureName: 'long-press',
-      onStart: () => { this.timer = setTimeout(() => this.menuContextual(), 800); },
-      onMove: (ev: any) => { if (Math.abs(ev.deltaX) > 10 || Math.abs(ev.deltaY) > 10) clearTimeout(this.timer); },
-      onEnd: () => clearTimeout(this.timer),
-    }, true);
-    this.gesto.enable();
+  kmTotal() {
+    return this.svc.vehiculos().reduce((s, v) => s + (Number(v.km) || 0), 0).toLocaleString('es-DO');
   }
 
-  ngOnDestroy() { clearTimeout(this.timer); this.gesto?.destroy(); }
+  irCompartir() { this.router.navigate(['/compartir-vehiculo']); }
 
-  zoom(s: number) {
-    this.escala = Math.min(5, Math.max(1, s));
-    this.imgZoom.nativeElement.style.transform = `scale(${this.escala})`;
+  async refrescar(ev: any) {
+    await this.svc.cargar();
+    ev.target.complete();
+    this.msg('Datos actualizados');
   }
 
-  // GESTO 2: Pull-to-refresh
-  refrescar(ev: any) {
-    setTimeout(() => { ev.target.complete(); this.msg('Datos actualizados'); }, 1500);
+  iniciarPresion(v: Vehiculo) {
+    this.cancelarPresion();
+    this.timer = setTimeout(() => this.opciones(v), 800);
+  }
+  cancelarPresion() { clearTimeout(this.timer); }
+
+  // Foto liviana (600px, calidad 50) para que también viaje bien por Bluetooth
+  private async tomarFoto(): Promise<string | undefined> {
+    try {
+      const f = await Camera.getPhoto({
+        quality: 50, width: 600, allowEditing: false,
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Prompt,
+        promptLabelHeader: 'Foto del vehículo',
+        promptLabelPhoto: 'Galería', promptLabelPicture: 'Cámara', promptLabelCancel: 'Sin foto',
+      });
+      return f.dataUrl;
+    } catch { return undefined; }   // si cancela, se guarda sin foto
   }
 
-  async menuContextual() {
-    const s = await this.sheet.create({
-      header: 'Toyota Corolla 2018',
+  async registrar() {
+    const foto = await this.tomarFoto();
+    const a = await this.alerta.create({
+      header: foto ? 'Registrar vehículo (con foto)' : 'Registrar vehículo',
+      inputs: [
+        { name: 'marca', type: 'text', placeholder: 'Marca (ej. Toyota)' },
+        { name: 'modelo', type: 'text', placeholder: 'Modelo (ej. Corolla)' },
+        { name: 'anio', type: 'number', placeholder: 'Año (ej. 2018)' },
+        { name: 'placa', type: 'text', placeholder: 'Placa (ej. A123456)' },
+        { name: 'km', type: 'number', placeholder: 'Kilometraje' },
+      ],
       buttons: [
-        { text: 'Editar', icon: 'create', handler: () => this.msg('Editar vehículo') },
-        { text: 'Compartir', icon: 'share', handler: () => this.msg('Compartir vehículo') },
-        { text: 'Eliminar', icon: 'trash', role: 'destructive', handler: () => this.msg('Vehículo eliminado') },
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Guardar',
+          handler: (d: any) => {
+            const marca = (d.marca || '').trim();
+            const modelo = (d.modelo || '').trim();
+            const placa = (d.placa || '').trim().toUpperCase();
+            const anio = Number(d.anio);
+            if (!marca || !modelo || !placa || !anio) {
+              this.msg('Completa marca, modelo, año y placa');
+              return false;
+            }
+            this.guardar({ marca, modelo, anio, placa, km: Number(d.km) || 0, foto });
+            return true;
+          },
+        },
+      ],
+    });
+    await a.present();
+  }
+
+  private async guardar(v: Omit<Vehiculo, 'id'>) {
+    const ok = await this.svc.agregar(v);
+    this.msg(ok ? 'Vehículo guardado' : 'Ya existe un vehículo con esa placa');
+  }
+
+  async opciones(v: Vehiculo) {
+    const s = await this.sheet.create({
+      header: `${v.marca} ${v.modelo} ${v.anio}`,
+      buttons: [
+        {
+          text: 'Compartir por Bluetooth', icon: 'bluetooth',
+          handler: () => { this.router.navigate(['/compartir-vehiculo'], { state: { vehiculo: v } }); },
+        },
+        {
+          text: 'Eliminar', icon: 'trash', role: 'destructive',
+          handler: async () => { await this.svc.eliminar(v.id); this.msg('Vehículo eliminado'); },
+        },
         { text: 'Cancelar', role: 'cancel' },
       ],
     });
     s.present();
+  }
+
+  async confirmarEliminar(v: Vehiculo) {
+    const a = await this.alerta.create({
+      header: 'Advertencia',
+      message: '¿Desea eliminar este vehículo de la lista?',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: 'Eliminar', role: 'destructive',
+          handler: async () => { await this.svc.eliminar(v.id); this.msg('Vehículo eliminado'); },
+        },
+      ],
+    });
+    await a.present();
   }
 
   async msg(message: string) {

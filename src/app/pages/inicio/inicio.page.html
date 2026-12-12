@@ -6,42 +6,59 @@
 </ion-header>
 
 <ion-content>
-  <!-- COMPONENTE 1: ion-refresher -->
   <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
     <ion-refresher-content pullingIcon="chevron-down-circle" pullingText="Desliza para recargar"
       refreshingSpinner="crescent" refreshingText="Cargando datos..."></ion-refresher-content>
   </ion-refresher>
 
-  <!-- COMPONENTE 2: ion-card (vehículo) -->
-  <ion-card>
-    <div class="zoom" #zonaZoom><img #imgZoom [src]="foto" alt="Toyota Corolla" /></div>
-    <ion-card-header #cabecera>
-      <ion-card-title>Toyota Corolla 2018</ion-card-title>
-      <ion-card-subtitle>Placa A123456 · 87,450 km</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>Pellizca la imagen para hacer zoom. Mantén presionado el título para ver opciones.</ion-card-content>
-  </ion-card>
+  <div class="hero">
+    <h2>Hola 👋</h2>
+    <p>Controla el mantenimiento de tus vehículos</p>
+    <div class="stats">
+      <div class="stat"><strong>{{ svc.vehiculos().length }}</strong><span>Vehículos</span></div>
+      <div class="stat"><strong>{{ kmTotal() }}</strong><span>Km totales</span></div>
+    </div>
+  </div>
 
-  <ion-card color="primary">
-    <ion-card-header>
-      <ion-card-subtitle>PRÓXIMO SERVICIO</ion-card-subtitle>
-      <ion-card-title>Cambio de aceite</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>15 dic 2026 · 8,000 km <ion-badge color="light">En 27 días</ion-badge></ion-card-content>
-  </ion-card>
+  <div class="acciones">
+    <div class="accion" (click)="registrar()">
+      <ion-icon name="add-circle"></ion-icon><span>Registrar</span>
+    </div>
+    <div class="accion" (click)="irCompartir()">
+      <ion-icon name="bluetooth"></ion-icon><span>Compartir</span>
+    </div>
+  </div>
 
-  <!-- COMPONENTE 3: ion-list (indicadores) -->
-  <ion-list>
-    @for (i of indicadores; track i.nombre) {
-      <ion-item>
-        <ion-label>{{ i.nombre }}</ion-label>
-        <ion-label slot="end">{{ i.valor }}</ion-label>
-      </ion-item>
-    }
-  </ion-list>
+  @if (svc.vehiculos().length === 0) {
+    <div class="vacio">
+      <ion-icon name="car-sport-outline"></ion-icon>
+      <h3>Aún no tienes vehículos</h3>
+      <p>Toca <b>Registrar</b> o recíbelo por Bluetooth desde Compartir.</p>
+    </div>
+  }
 
-  <!-- COMPONENTE 4: ion-fab -->
+  @for (v of svc.vehiculos(); track v.id) {
+    <ion-card class="vehiculo"
+      (pointerdown)="iniciarPresion(v)" (pointerup)="cancelarPresion()"
+      (pointerleave)="cancelarPresion()" (pointercancel)="cancelarPresion()">
+      <img [src]="v.foto || foto" alt="Vehículo" />
+      <ion-card-header>
+        <ion-card-title>{{ v.marca }} {{ v.modelo }} {{ v.anio }}</ion-card-title>
+        <ion-card-subtitle>Placa {{ v.placa }} · {{ v.km }} km</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        Mantén presionado para ver opciones.
+        <ion-button fill="clear" color="danger" size="small" (click)="confirmarEliminar(v)">Eliminar</ion-button>
+      </ion-card-content>
+    </ion-card>
+  }
+
+  <div class="consejo">
+    <ion-icon name="bulb-outline"></ion-icon>
+    <div><b>Consejo del día</b><br />{{ consejo }}</div>
+  </div>
+
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button color="dark" (click)="msg('Agregar vehículo')"><ion-icon name="add"></ion-icon></ion-fab-button>
+    <ion-fab-button color="dark" (click)="registrar()"><ion-icon name="add"></ion-icon></ion-fab-button>
   </ion-fab>
 </ion-content>

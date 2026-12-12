@@ -35,3 +35,7 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+
+/* Espacio para la barra En linea */
+ion-content { --padding-bottom: 100px; }
+ion-fab { margin-bottom: 70px; }
