@@ -6,7 +6,6 @@ import {
   IonFab, IonFabButton, IonIcon, IonButton,
   AlertController, ActionSheetController, ToastController,
 } from '@ionic/angular';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { addIcons } from 'ionicons';
 import { add, addCircle, bluetooth, trash, chevronDownCircle, carSportOutline, bulbOutline } from 'ionicons/icons';
 import { Vehiculo, VehiculoService } from '../../services/vehiculo.service';
@@ -88,18 +87,33 @@ export class InicioPage {
   }
   cancelarPresion() { clearTimeout(this.timer); }
 
-  // Foto liviana (600px, calidad 50) para que también viaje bien por Bluetooth
-  private async tomarFoto(): Promise<string | undefined> {
-    try {
-      const f = await Camera.getPhoto({
-        quality: 50, width: 600, allowEditing: false,
-        resultType: CameraResultType.DataUrl,
-        source: CameraSource.Prompt,
-        promptLabelHeader: 'Foto del vehículo',
-        promptLabelPhoto: 'Galería', promptLabelPicture: 'Cámara', promptLabelCancel: 'Sin foto',
-      });
-      return f.dataUrl;
-    } catch { return undefined; }   // si cancela, se guarda sin foto
+  // Foto liviana (600px, calidad 50) para que también viaje bien por Bluetooth.
+  // Usa el selector nativo de Android (cámara o galería), sin plugin.
+  private tomarFoto(): Promise<string | undefined> {
+    return new Promise(resolve => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.oncancel = () => resolve(undefined);
+      input.onchange = () => {
+        const file = input.files?.[0];
+        if (!file) return resolve(undefined);
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const w = Math.min(600, img.width);
+          const h = Math.round(img.height * w / img.width);
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d')!.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.5));
+        };
+        img.onerror = () => resolve(undefined);
+        img.src = url;
+      };
+      input.click();
+    });
   }
 
   async registrar() {
